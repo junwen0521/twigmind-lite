@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwigMind Pro — Behavior Tree, Utility AI &amp; Blackboard Engine for Unity</title>
+<style>
+  :root { --bg:#0e1117; --panel:#161b24; --panel2:#1c2330; --line:#2a3344; --text:#e6e9ef; --muted:#9aa4b5;
+          --accent:#5aa2ff; --run:#ffb833; --ok:#4cd964; --fail:#f2524d; --comp:#3369b8; --deco:#8c5cb8; --leaf:#389466; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { padding:18px 24px 10px; display:flex; flex-wrap:wrap; align-items:baseline; gap:14px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:22px; letter-spacing:.2px; }
+  header h1 span { color:var(--accent); }
+  header p { margin:0; color:var(--muted); }
+  .cta { margin-left:auto; display:flex; gap:8px; }
+  .cta a { text-decoration:none; padding:7px 12px; border-radius:6px; font-weight:600; }
+  .cta .buy { background:var(--accent); color:#07111f; }
+  .cta .lite { border:1px solid var(--line); color:var(--text); }
+  main { display:grid; grid-template-columns: minmax(420px, 1.05fr) minmax(460px, 1fr); gap:14px; padding:14px 24px 24px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .card h2 { margin:0 0 8px; font-size:15px; }
+  canvas { display:block; width:100%; border-radius:8px; background:#1a2029; }
+  #graph { background:#11151c; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+  button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:#23406b; border-color:#35619c; }
+  label.chk { color:var(--muted); display:flex; gap:5px; align-items:center; }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; }
+  .tabs button.active { background:#23406b; border-color:#35619c; }
+  .tabpane { display:none; }
+  .tabpane.active { display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { padding:3px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:600; }
+  input[type=text], input[type=number], textarea, select { background:#0f131a; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:4px 6px; }
+  textarea { width:100%; min-height:150px; font:12px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  .bar { position:relative; height:10px; background:#0c0f14; border-radius:5px; overflow:hidden; flex:1; }
+  .bar > i { position:absolute; left:0; top:0; bottom:0; background:var(--accent); }
+  .score { display:grid; grid-template-columns: 90px 1fr 48px; gap:8px; align-items:center; font-size:13px; margin:3px 0; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .s-Running { background:rgba(255,184,51,.18); color:var(--run); }
+  .s-Success { background:rgba(76,217,100,.16); color:var(--ok); }
+  .s-Failure { background:rgba(242,82,77,.16); color:var(--fail); }
+  .s-Idle { background:rgba(154,164,181,.14); color:var(--muted); }
+  .muted { color:var(--muted); }
+  .small { font-size:12px; }
+  pre.trace { max-height:200px; overflow:auto; background:#0c0f14; border:1px solid var(--line); border-radius:6px; padding:6px; font:11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; margin:6px 0 0; }
+  .issue-Error { color:var(--fail); } .issue-Warning { color:var(--run); }
+  footer { padding:0 24px 22px; color:var(--muted); font-size:12.5px; }
+  .legend span { margin-right:12px; font-size:12px; color:var(--muted); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TwigMind <span>Pro</span></h1>
+  <p>Zero-dependency Behavior Tree, Utility AI &amp; Blackboard engine for Unity — live browser playground</p>
+  <div class="cta">
+    <a class="buy" href="https://wuyoung.gumroad.com/l/twigmind-pro">Get TwigMind Pro on Gumroad</a>
+    <a class="lite" href="https://junwen0521.github.io/twigmind-pro-lite/">Try the free Lite page</a>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>2D Guard AI Arena</h2>
+    <canvas id="arena" width="800" height="480"></canvas>
+    <div class="row">
+      <button id="btnPlay" class="primary">Pause</button>
+      <button id="btnStep">Step</button>
+      <button id="btnReset">Reset</button>
+      <button id="btnDamage">Damage Guard −25</button>
+      <button id="btnHealFull">Heal Full</button>
+      <label class="chk"><input type="checkbox" id="chkObstacles" checked> Obstacles block line of sight</label>
+      <label class="chk">Speed <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1"></label>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">Drag the blue player (or click to move it). The red guard patrols waypoints, spots the player by line of sight, chases, attacks when close, investigates when alerted, and flees to the medkit (✚) when its HP drops to 30 or below. Each attack exchange also hurts the guard.</p>
+    <div class="row legend">
+      <span><i class="dot" style="background:var(--run)"></i>Running</span>
+      <span><i class="dot" style="background:var(--ok)"></i>Success</span>
+      <span><i class="dot" style="background:var(--fail)"></i>Failure</span>
+      <span><i class="dot" style="background:#4b5261"></i>Idle</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="tabs">
+      <button data-tab="graph" class="active">Tree Graph</button>
+      <button data-tab="bb">Blackboard</button>
+      <button data-tab="validator">Validator</button>
+      <button data-tab="json">JSON</button>
+    </div>
+
+    <div id="tab-graph" class="tabpane active">
+      <div class="row" style="margin-top:0">
+        <label class="chk">View <select id="viewSelect"></select></label>
+        <span class="small" id="tickInfo" class="muted"></span>
+      </div>
+      <div id="graphWrap" style="overflow:auto;max-height:640px;margin-top:8px;border-radius:8px"><canvas id="graph" width="760" height="520" style="width:auto;max-width:none"></canvas></div>
+      <h2 style="margin-top:10px">Utility scores (root UtilitySelector)</h2>
+      <div id="scores"></div>
+      <h2 style="margin-top:10px">Execution trace</h2>
+      <pre class="trace" id="trace"></pre>
+    </div>
+
+    <div id="tab-bb" class="tabpane">
+      <h2>Live Blackboard</h2>
+      <table id="bbTable"></table>
+      <div class="row">
+        <button id="btnBbExport">Export Snapshot JSON</button>
+        <button id="btnBbImport">Import Snapshot JSON</button>
+      </div>
+      <textarea id="bbJson" spellcheck="false" placeholder="Blackboard snapshot JSON (twigmind-blackboard)"></textarea>
+      <p class="small muted" id="bbMsg"></p>
+    </div>
+
+    <div id="tab-validator" class="tabpane">
+      <div class="row" style="margin-top:0"><button id="btnValidate" class="primary">Run Validator</button><span id="valSummary" class="small"></span></div>
+      <table id="valTable" style="margin-top:8px"></table>
+    </div>
+
+    <div id="tab-json" class="tabpane">
+      <p class="small muted" style="margin-top:0">Tree JSON uses the same <code>twigmind-tree</code> format as the Unity Editor Studio (Export JSON / Import JSON).</p>
+      <div class="row" style="margin-top:0">
+        <button id="btnExport">Export Tree JSON</button>
+        <button id="btnImport" class="primary">Import Tree JSON</button>
+        <button id="btnSample">Reload Guard Sample</button>
+      </div>
+      <textarea id="treeJson" spellcheck="false"></textarea>
+      <p class="small" id="jsonMsg"></p>
+    </div>
+  </section>
+</main>
+<footer>
+  Honest scope: TwigMind Pro is a pure-C# behavior tree / Utility AI / Blackboard engine with a Unity Editor graph studio, live tick debugger, static validator and this browser playground. It does not include pathfinding, NavMesh, physics or animation — you connect movement through named CustomAction hooks. Unity 2021.3 LTS, 2022.3 LTS and Unity 6.
+</footer>
+
+<script>
+(function () {
+'use strict';
+
+// =====================================================================
+// Deterministic JSON (RFC 8259) — mirrors TwigMindJson.cs
+// =====================================================================
+function parseJson(text) {
+  if (typeof text !== 'string') throw new Error('JSON text is null.');
+  let i = 0;
+  if (text.charCodeAt(0) === 0xFEFF) i = 1;
+  const err = m => { throw new Error(m + ' (at position ' + i + ')'); };
+  const ws = () => { while (i < text.length && ' \t\n\r'.indexOf(text[i]) >= 0) i++; };
+  function value(depth) {
+    if (depth > 128) err('Maximum nesting depth exceeded');
+    if (i >= text.length) err('Unexpected end of JSON');
+    const c = text[i];
+    if (c === '{') return object(depth);
+    if (c === '[') return array(depth);
+    if (c === '"') return string();
+    if (c === 't') { lit('true'); return true; }
+    if (c === 'f') { lit('false'); return false; }
+    if (c === 'n') { lit('null'); return null; }
+    if (c === '-' || (c >= '0' && c <= '9')) return number();
+    err("Unexpected character '" + c + "'");
+  }
+  function lit(s) { if (text.substr(i, s.length) !== s) err('Invalid literal'); i += s.length; }
+  function object(depth) {
+    const o = {}; i++; ws();
+    if (text[i] === '}') { i++; return o; }
+    while (true) {
+      ws();
+      if (text[i] !== '"') err('Expected string key');
+      const k = string(); ws();
+      if (text[i] !== ':') err("Expected ':'");
+      i++; ws();
+      const v = value(depth + 1);
+      Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
+      ws();
+      if (i >= text.length) err('Unterminated object');
+      if (text[i] === ',') { i++; continue; }
+      if (text[i] === '}') { i++; return o; }
+      err("Expected ',' or '}'");
+    }
+  }
+  function array(depth) {
+    const a = []; i++; ws();
+    if (text[i] === ']') { i++; return a; }
+    while (true) {
+      ws(); a.push(value(depth + 1)); ws();
+      if (i >= text.length) err('Unterminated array');
+      if (text[i] === ',') { i++; continue; }
+      if (text[i] === ']') { i++; return a; }
+      err("Expected ',' or ']'");
+    }
+  }
+  function string() {
+    i++; let s = '';
+    while (true) {
+      if (i >= text.length) err('Unterminated string');
+      const c = text[i++];
+      if (c === '"') return s;
+      if (c.charCodeAt(0) < 0x20) err('Control character in string');
+      if (c !== '\\') { s += c; continue; }
+      if (i >= text.length) err('Unterminated escape');
+      const e = text[i++];
+      switch (e) {
+        case '"': s += '"'; break; case '\\': s += '\\'; break; case '/': s += '/'; break;
+        case 'b': s += '\b'; break; case 'f': s += '\f'; break; case 'n': s += '\n'; break;
+        case 'r': s += '\r'; break; case 't': s += '\t'; break;
+        case 'u': {
+          const h = text.substr(i, 4);
+          if (!/^[0-9a-fA-F]{4}$/.test(h)) err('Invalid \\u escape');
+          s += String.fromCharCode(parseInt(h, 16)); i += 4; break;
+        }
+        default: err('Invalid escape');
+      }
+    }
+  }
+  function number() {
+    const start = i;
+    if (text[i] === '-') i++;
+    if (text[i] === '0') i++;
+    else if (text[i] >= '1' && text[i] <= '9') { while (i < text.length && text[i] >= '0' && text[i] <= '9') i++; }
+    else err('Invalid number');
+    if (text[i] === '.') { i++; if (!(text[i] >= '0' && text[i] <= '9')) err('Invalid number fraction'); while (i < text.length && text[i] >= '0' && text[i] <= '9') i++; }
+    if (text[i] === 'e' || text[i] === 'E') { i++; if (text[i] === '+' || text[i] === '-') i++; if (!(text[i] >= '0' && text[i] <= '9')) err('Invalid number exponent'); while (i < text.length && text[i] >= '0' && text[i] <= '9') i++; }
+    return parseFloat(text.substring(start, i));
+  }
+  ws();
+  const v = value(0);
+  ws();
+  if (i !== text.length) err('Unexpected trailing characters');
+  return v;
+}
+
+function fmtNum(n) {
+  if (!isFinite(n)) return 'null';
+  if (Number.isInteger(n) && Math.abs(n) < 1e15) return String(n === 0 ? 0 : n);
+  let s;
+  if (Math.fround(n) === n) {
+    // shortest decimal that round-trips as float32 (matches .NET float formatting)
+    const f = Math.fround(n);
+    s = String(f);
+    for (let p = 1; p <= 9; p++) { const c = f.toPrecision(p); if (Math.fround(parseFloat(c)) === f) { s = String(parseFloat(c)); if (/e/i.test(c)) s = c; break; } }
+  } else s = String(n);
+  s = s.replace(/e\+(\d)/, 'E+$1').replace(/e-(\d)/, 'E-$1');
+  return s;
+}
+function jstr(s) {
+  let out = '"';
+  for (const ch of String(s)) {
+    const c = ch.charCodeAt(0);
+    if (ch === '"') out += '\\"';
+    else if (ch === '\\') out += '\\\\';
+    else if (ch === '\b') out += '\\b';
+    else if (ch === '\f') out += '\\f';
+    else if (ch === '\n') out += '\\n';
+    else if (ch === '\r') out += '\\r';
+    else if (ch === '\t') out += '\\t';
+    else if (c < 0x20) out += '\\u' + c.toString(16).padStart(4, '0');
+    else out += ch;
+  }
+  return out + '"';
+}
+// Ordered object writer: arrays of [key, value] keep deterministic order.
+function writeJson(v, pretty, depth) {
+  depth = depth || 0;
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (typeof v === 'number') return fmtNum(v);
+  if (typeof v === 'string') return jstr(v);
+  const nl = pretty ? '\n' : '';
+  const ind = d => pretty ? '  '.repeat(d) : '';
+  if (Array.isArray(v) && v.__obj) {
+    if (v.length === 0) return '{}';
+    return '{' + nl + v.map(kv => ind(depth + 1) + jstr(kv[0]) + ':' + (pretty ? ' ' : '') + writeJson(kv[1], pretty, depth + 1)).join(',' + nl) + nl + ind(depth) + '}';
+  }
+  if (Array.isArray(v)) {
+    if (v.length === 0) return '[]';
+    return '[' + nl + v.map(x => ind(depth + 1) + writeJson(x, pretty, depth + 1)).join(',' + nl) + nl + ind(depth) + ']';
+  }
+  return 'null';
+}
+function obj(pairs) { const a = pairs.slice(); a.__obj = true; return a; }
+
+// =====================================================================
+// Blackboard — mirrors Blackboard.cs
+// =====================================================================
+class Blackboard {
+  constructor() { this.entries = new Map(); this.order = []; this.revision = 0; this.listeners = []; }
+  contains(k) { return this.entries.has(k); }
+  typeOf(k) { const e = this.entries.get(k); return e ? e.type : null; }
+  put(k, e) {
+    if (!k) throw new Error('Blackboard key must be a non-empty string.');
+    const old = this.entries.get(k);
+    if (old && sameValue(old, e)) return;
+    this.entries.set(k, e);
+    if (!old) this.order.push(k);
+    this.revision++;
+  }
+  setBool(k, v) { this.put(k, { type: 'bool', v: !!v }); }
+  setInt(k, v) { this.put(k, { type: 'int', v: Math.trunc(v) }); }
+  setFloat(k, v) { this.put(k, { type: 'float', v: Math.fround(v) }); }
+  setString(k, v) { this.put(k, { type: 'string', v: v == null ? '' : String(v) }); }
+  getBool(k, f = false) { const e = this.entries.get(k); return e && e.type === 'bool' ? e.v : f; }
+  getInt(k, f = 0) { const e = this.entries.get(k); return e && e.type === 'int' ? e.v : f; }
+  getFloat(k, f = 0) { const e = this.entries.get(k); if (!e) return f; if (e.type === 'float' || e.type === 'int') return e.v; return f; }
+  getString(k, f = '') { const e = this.entries.get(k); return e && e.type === 'string' ? e.v : f; }
+  number(k) {
+    const e = this.entries.get(k);
+    if (!e) return null;
+    if (e.type === 'bool') return e.v ? 1 : 0;
+    if (e.type === 'int' || e.type === 'float') return e.v;
+    return null;
+  }
+  valueString(k) { const e = this.entries.get(k); return e ? entryString(e) : null; }
+  compare(key, op, operand) {
+    const e = this.entries.get(key);
+    const exists = !!e;
+    if (op === 'Exists') return exists;
+    if (op === 'NotExists') return !exists;
+    if (!exists) return false;
+    if (op === 'IsTrue') return truthy(e);
+    if (op === 'IsFalse') return !truthy(e);
+    operand = operand == null ? '' : String(operand);
+    let cmp = 0, ordered = false;
+    if (e.type === 'bool') {
+      const ob = parseBool(operand);
+      cmp = ob === null ? cmpOrdinal(e.v ? 'true' : 'false', operand) : (e.v ? 1 : 0) - (ob ? 1 : 0);
+    } else if (e.type === 'int' || e.type === 'float') {
+      const left = e.v;
+      if (/^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/.test(operand)) {
+        const right = parseFloat(operand); ordered = true;
+        cmp = left < right ? -1 : left > right ? 1 : 0;
+      } else cmp = cmpOrdinal(entryString(e), operand);
+    } else { cmp = cmpOrdinal(e.v, operand); ordered = true; }
+    switch (op) {
+      case '==': return cmp === 0;
+      case '!=': return cmp !== 0;
+      case '<': return ordered && cmp < 0;
+      case '<=': return ordered && cmp <= 0;
+      case '>': return ordered && cmp > 0;
+      case '>=': return ordered && cmp >= 0;
+    }
+    return false;
+  }
+  setFromString(k, type, lit) {
+    lit = lit == null ? '' : String(lit);
+    if (type === 'bool') { const b = parseBool(lit); if (b === null) return false; this.setBool(k, b); return true; }
+    if (type === 'int') {
+      const t = lit.trim();
+      if (/^[+-]?\d+$/.test(t)) { this.setInt(k, parseInt(t, 10)); return true; }
+      const d = Number(t);
+      if (t !== '' && isFinite(d) && d >= -2147483648 && d <= 2147483647) { this.setInt(k, Math.round(d)); return true; }
+      return false;
+    }
+    if (type === 'float') { const t = lit.trim(); if (t === '' || !isFinite(Number(t))) return false; this.setFloat(k, Number(t)); return true; }
+    this.setString(k, lit); return true;
+  }
+  clear() { if (this.entries.size) { this.entries.clear(); this.order = []; this.revision++; } }
+  exportJson(pretty = true) {
+    const keys = this.order.slice().sort(cmpOrdinal);
+    const arr = keys.map(k => {
+      const e = this.entries.get(k);
+      return obj([['key', k], ['type', e.type], ['value', e.v]]);
+    });
+    return writeJson(obj([['format', 'twigmind-blackboard'], ['version', 1], ['entries', arr]]), pretty);
+  }
+  importJson(text, clearExisting = true) {
+    let root;
+    try { root = parseJson(text); } catch (e) { throw new Error('Invalid Blackboard JSON: ' + e.message); }
+    if (!root || typeof root !== 'object' || Array.isArray(root)) throw new Error('Blackboard JSON must be an object.');
+    if (!Array.isArray(root.entries)) throw new Error("Blackboard JSON is missing an 'entries' array.");
+    const staged = [];
+    root.entries.forEach((o, idx) => {
+      if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('Blackboard entry ' + idx + ' is not an object.');
+      if (!o.key) throw new Error('Blackboard entry ' + idx + ' has no key.');
+      const t = normType(o.type);
+      if (!t) throw new Error("Blackboard entry '" + o.key + "' has unknown type '" + o.type + "'.");
+      const v = o.value;
+      if (t === 'bool' && typeof v !== 'boolean') throw new Error("Blackboard entry '" + o.key + "' expects a bool value.");
+      if ((t === 'int' || t === 'float') && typeof v !== 'number') throw new Error("Blackboard entry '" + o.key + "' expects a number value.");
+      if (t === 'string' && typeof v !== 'string') throw new Error("Blackboard entry '" + o.key + "' expects a string value.");
+      staged.push([o.key, { type: t, v: t === 'float' ? Math.fround(v) : t === 'int' ? Math.round(v) : v }]);
+    });
+    if (clearExisting) this.clear();
+    staged.forEach(([k, e]) => this.put(k, e));
+  }
+}
+function sameValue(a, b) { return a.type === b.type && a.v === b.v; }
+function entryString(e) { if (e.type === 'bool') return e.v ? 'true' : 'false'; if (e.type === 'string') return e.v; return fmtNum(e.v); }
+function truthy(e) { if (e.type === 'bool') return e.v; if (e.type === 'int' || e.type === 'float') return e.v !== 0; return !!e.v && e.v.toLowerCase() !== 'false'; }
+function parseBool(s) { if (s == null) return null; s = String(s).trim().toLowerCase(); if (s === 'true' || s === '1') return true; if (s === 'false' || s === '0') return false; return null; }
+function cmpOrdinal(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+function normType(s) {
+  if (typeof s !== 'string') return null;
+  switch (s.trim().toLowerCase()) {
+    case 'bool': case 'boolean': return 'bool';
+    case 'int': case 'integer': return 'int';
+    case 'float': case 'number': case 'single': return 'float';
+    case 'string': return 'string';
+  }
+  return null;
+}
+const KINDS = ['Sequence','Selector','Parallel','RandomSelector','UtilitySelector','Inverter','Repeater','RetryUntilSuccess','Cooldown','Timeout','BlackboardGuard','Wait','SetBlackboard','CheckBlackboard','Log','CustomAction','SubTree'];
+function category(k) {
+  if (['Sequence','Selector','Parallel','RandomSelector','UtilitySelector'].indexOf(k) >= 0) return 'Composite';
+  if (['Inverter','Repeater','RetryUntilSuccess','Cooldown','Timeout','BlackboardGuard'].indexOf(k) >= 0) return 'Decorator';
+  return 'Leaf';
+}
+function normCompare(s) {
+  switch (String(s).trim()) {
+    case '==': case '=': case 'Equal': case 'equal': return '==';
+    case '!=': case '<>': case 'NotEqual': return '!=';
+    case '<': case 'Less': return '<';
+    case '<=': case 'LessOrEqual': return '<=';
+    case '>': case 'Greater': return '>';
+    case '>=': case 'GreaterOrEqual': return '>=';
+    case 'IsTrue': case 'is true': return 'IsTrue';
+    case 'IsFalse': case 'is false': return 'IsFalse';
+    case 'Exists': case 'exists': return 'Exists';
+    case 'NotExists': case 'missing': return 'NotExists';
+  }
+  return null;
+}
+
+// =====================================================================
+// Tree definition import/export — mirrors BehaviorTreeJson.cs
+// =====================================================================
+function importTree(text) {
+  let root;
+  try { root = parseJson(text); } catch (e) { throw new Error('Invalid tree JSON: ' + e.message); }
+  if (!root || typeof root !== 'object' || Array.isArray(root)) throw new Error('Tree JSON must be an object.');
+  const format = root.format === undefined ? 'twigmind-tree' : root.format;
+  if (format !== 'twigmind-tree') throw new Error("Unexpected format '" + format + "', expected 'twigmind-tree'.");
+  const def = { name: root.name === undefined ? 'Behavior Tree' : root.name, rootId: root.rootId || '', nodes: [], subTrees: [], blackboard: [] };
+  if (Array.isArray(root.blackboard)) root.blackboard.forEach((o, i) => {
+    if (!o || typeof o !== 'object') throw new Error('Blackboard preset ' + i + ' is not an object.');
+    const t = normType(o.type === undefined ? 'string' : o.type);
+    if (!t) throw new Error("Blackboard preset '" + o.key + "' has unknown type '" + o.type + "'.");
+    let v = o.value;
+    if (v === undefined || v === null) v = '';
+    else if (typeof v === 'number') v = fmtNum(v);
+    else if (typeof v === 'boolean') v = v ? 'true' : 'false';
+    def.blackboard.push({ key: o.key || '', type: t, value: String(v) });
+  });
+  def.nodes = readNodes(root.nodes);
+  if (Array.isArray(root.subTrees)) root.subTrees.forEach((o, i) => {
+    if (!o || typeof o !== 'object') throw new Error('Subtree ' + i + ' is not an object.');
+    def.subTrees.push({ id: o.id || '', rootId: o.rootId || '', nodes: readNodes(o.nodes) });
+  });
+  return def;
+}
+function readNodes(arr) {
+  const list = [];
+  if (!Array.isArray(arr)) return list;
+  arr.forEach((o, i) => {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('nodes[' + i + '] is not an object.');
+    const kindName = o.kind;
+    const kind = KINDS.find(k => k.toLowerCase() === String(kindName).toLowerCase());
+    if (!kind) throw new Error("Node '" + (o.id || '') + "' has unknown kind '" + kindName + "'.");
+    const n = { id: o.id || '', kind, label: o.label === undefined ? kind : o.label, children: [], x: +o.x || 0, y: +o.y || 0,
+      duration: o.duration === undefined ? 1 : +o.duration, count: o.count === undefined ? 3 : Math.round(+o.count), forever: !!o.forever,
+      seed: o.seed === undefined ? 1 : Math.round(+o.seed), parallelSuccess: 'RequireAll', parallelFailure: 'RequireOne',
+      key: o.key || '', valueType: 'bool', value: '', compare: '==', abortOnChange: !!o.abortOnChange, action: o.action || '', argument: o.argument || '', subTreeId: o.subTreeId || '', considerations: [] };
+    if (Array.isArray(o.children)) o.children.forEach(c => { if (typeof c !== 'string') throw new Error("Node '" + n.id + "' has a non-string child id."); n.children.push(c); });
+    if (o.parallelSuccess !== undefined) { if (/^requireall$/i.test(o.parallelSuccess)) n.parallelSuccess = 'RequireAll'; else if (/^requireone$/i.test(o.parallelSuccess)) n.parallelSuccess = 'RequireOne'; else throw new Error("unknown parallelSuccess"); }
+    if (o.parallelFailure !== undefined) { if (/^requireall$/i.test(o.parallelFailure)) n.parallelFailure = 'RequireAll'; else if (/^requireone$/i.test(o.parallelFailure)) n.parallelFailure = 'RequireOne'; else throw new Error("unknown parallelFailure"); }
+    if (o.valueType !== undefined) { const t = normType(o.valueType); if (!t) throw new Error("unknown valueType"); n.valueType = t; }
+    if (o.value !== undefined) { if (typeof o.value === 'number') n.value = fmtNum(o.value); else if (typeof o.value === 'boolean') n.value = o.value ? 'true' : 'false'; else n.value = String(o.value); }
+    if (o.compare !== undefined) { const c = normCompare(o.compare); if (!c) throw new Error("unknown compare"); n.compare = c; }
+    if (Array.isArray(o.considerations)) o.considerations.forEach(co => {
+      n.considerations.push({ childId: co.childId || '', key: co.key || '', curve: co.curve || 'Linear', weight: co.weight === undefined ? 1 : +co.weight,
+        inputMin: co.inputMin === undefined ? 0 : +co.inputMin, inputMax: co.inputMax === undefined ? 1 : +co.inputMax, constant: co.constant === undefined ? 0.5 : +co.constant });
+    });
+    list.push(n);
+  });
+  return list;
+}
+function exportTree(def, pretty = true) {
+  const bb = def.blackboard.map(p => obj([['key', p.key], ['type', p.type], ['value', p.value]]));
+  const subs = def.subTrees.map(st => obj([['id', st.id], ['rootId', st.rootId], ['nodes', writeNodes(st.nodes)]]));
+  return writeJson(obj([['format', 'twigmind-tree'], ['version', 1], ['name', def.name], ['rootId', def.rootId], ['blackboard', bb], ['nodes', writeNodes(def.nodes)], ['subTrees', subs]]), pretty);
+}
+function writeNodes(nodes) {
+  return nodes.map(n => {
+    const p = [['id', n.id], ['kind', n.kind], ['label', n.label], ['children', n.children.slice()], ['x', Math.round(n.x * 100) / 100], ['y', Math.round(n.y * 100) / 100]];
+    switch (n.kind) {
+      case 'Wait': case 'Cooldown': case 'Timeout': p.push(['duration', Math.fround(n.duration)]); break;
+      case 'Repeater': p.push(['count', n.count], ['forever', n.forever]); break;
+      case 'RetryUntilSuccess': p.push(['count', n.count]); break;
+      case 'RandomSelector': p.push(['seed', n.seed]); break;
+      case 'Parallel': p.push(['parallelSuccess', n.parallelSuccess], ['parallelFailure', n.parallelFailure]); break;
+      case 'SetBlackboard': p.push(['key', n.key], ['valueType', n.valueType], ['value', n.value]); break;
+      case 'CheckBlackboard': p.push(['key', n.key], ['compare', n.compare], ['value', n.value]); break;
+      case 'BlackboardGuard': p.push(['key', n.key], ['compare', n.compare], ['value', n.value], ['abortOnChange', n.abortOnChange]); break;
+      case 'CustomAction': p.push(['action', n.action], ['argument', n.argument]); break;
+      case 'Log': p.push(['argument', n.argument]); break;
+      case 'SubTree': p.push(['subTreeId', n.subTreeId]); break;
+      case 'UtilitySelector': p.push(['considerations', n.considerations.map(u => obj([['childId', u.childId], ['key', u.key], ['curve', u.curve], ['weight', Math.fround(u.weight)], ['inputMin', Math.fround(u.inputMin)], ['inputMax', Math.fround(u.inputMax)], ['constant', Math.fround(u.constant)]]))]); break;
+    }
+    return obj(p);
+  });
+}
+function createBlackboardFromPresets(def) {
+  const bb = new Blackboard();
+  def.blackboard.forEach(p => { if (p.key) bb.setFromString(p.key, p.type, p.value); });
+  return bb;
+}
+function allNodes(def) {
+  const list = def.nodes.slice();
+  def.subTrees.forEach(st => st.nodes.forEach(n => list.push(n)));
+  return list;
+}
+
+// =====================================================================
+// Runner — mirrors BehaviorTreeRunner.cs
+// =====================================================================
+class Runner {
+  constructor(def, bb, registry, seed = 12345, traceCapacity = 256) {
+    this.def = def; this.bb = bb || createBlackboardFromPresets(def); this.registry = registry || {};
+    this.seed = seed; this.root = this; this.depth = 0; this.subStack = [];
+    this.graph = buildGraph(def.nodes, def.rootId, '');
+    this.states = new Map(); this.trace = new Array(Math.max(4, traceCapacity)); this.traceHead = 0; this.traceCount = 0;
+    this.tickCount = 0; this.lastDelta = 0; this.lastStatus = 'Idle'; this.time = 0; this.logSink = null; this.maxDepth = 16;
+  }
+  scoped(id) { return this.graph.scope ? this.graph.scope + '/' + (id || '') : (id || ''); }
+  state(id) { const k = this.scoped(id); let s = this.states.get(k); if (!s) { s = { last: 'Idle', ticks: 0, active: false, index: 0, counter: 0, timer: 0, cooldown: 0, order: null, rng: 0, childDone: null, runningChild: null, sub: null, actionTime: 0 }; this.states.set(k, s); } return s; }
+  tick(dt) {
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    this.root.tickCount++; this.tickCount = this.root.tickCount; this.lastDelta = dt; this.time += dt;
+    const s = this.tickGraphRoot(dt, new Set());
+    this.lastStatus = s; return s;
+  }
+  tickGraphRoot(dt, path) {
+    if (!this.graph.rootId || !this.graph.nodes.has(this.graph.rootId)) { this.push(this.scoped(this.graph.rootId), 'Sequence', 'Failure', 'missing root'); return 'Failure'; }
+    return this.tickNode(this.graph.rootId, dt, path);
+  }
+  push(id, kind, status, note) {
+    const R = this.root; R.trace[R.traceHead] = { tick: R.tickCount, nodeId: id, kind, status, note: note || '' };
+    R.traceHead = (R.traceHead + 1) % R.trace.length; if (R.traceCount < R.trace.length) R.traceCount++;
+  }
+  getTrace() {
+    const R = this.root, cap = R.trace.length, out = [];
+    const start = (R.traceHead - R.traceCount + cap) % cap;
+    for (let i = 0; i < R.traceCount; i++) out.push(R.trace[(start + i) % cap]);
+    return out;
+  }
+  resetStates() { for (const s of this.states.values()) if (s.sub) s.sub.resetStates(); this.states.clear(); }
+  reset() { this.resetStates(); this.root.tickCount = 0; this.tickCount = 0; this.time = 0; this.lastStatus = 'Idle'; this.root.traceHead = 0; this.root.traceCount = 0; }
+  abort() { this.abortNode(this.graph.rootId, new Set()); this.resetStates(); this.lastStatus = 'Idle'; }
+  statusOf(id, scope) {
+    const key = scope ? scope + '/' + id : id;
+    return this.findStatus(key) || 'Idle';
+  }
+  findStatus(key) {
+    if (!this.graph.scope && this.states.has(key)) return this.states.get(key).last;
+    if (this.graph.scope && this.states.has(key)) return this.states.get(key).last;
+    for (const s of this.states.values()) if (s.sub) { const r = s.sub.findStatus(key); if (r) return r; }
+    return null;
+  }
+  cooldownRemaining(id) { const s = this.states.get(id); return s && s.cooldown > 0 ? Math.max(0, s.cooldown - this.time) : 0; }
+  child(n, i) { return n.children && i >= 0 && i < n.children.length ? n.children[i] : null; }
+  count(n) { return n.children ? n.children.length : 0; }
+  log(m) { if (this.root.logSink) this.root.logSink(m); }
+
+  tickNode(id, dt, path) {
+    const n = id == null ? null : this.graph.nodes.get(id);
+    if (!n) { this.push(this.scoped(id), 'Sequence', 'Failure', 'broken link'); return 'Failure'; }
+    if (path.has(id)) { this.push(this.scoped(id), n.kind, 'Failure', 'cycle'); return 'Failure'; }
+    path.add(id);
+    try {
+      const st = this.state(id); st.ticks++;
+      let result, note = '';
+      switch (n.kind) {
+        case 'Sequence': result = this.sequence(n, st, dt, path); break;
+        case 'Selector': result = this.selector(n, st, dt, path); break;
+        case 'Parallel': result = this.parallel(n, st, dt, path); break;
+        case 'RandomSelector': result = this.random(n, st, dt, path); break;
+        case 'UtilitySelector': result = this.utility(n, st, dt, path); break;
+        case 'Inverter': { if (!this.count(n)) { result = 'Failure'; break; } const r = this.tickNode(this.child(n, 0), dt, path); result = r === 'Success' ? 'Failure' : r === 'Failure' ? 'Success' : r; break; }
+        case 'Repeater': result = this.repeater(n, st, dt, path); break;
+        case 'RetryUntilSuccess': result = this.retry(n, st, dt, path); break;
+        case 'Cooldown': { const o = this.cooldown(n, st, dt, path); result = o.r; note = o.note; break; }
+        case 'Timeout': { const o = this.timeout(n, st, dt, path); result = o.r; note = o.note; break; }
+        case 'BlackboardGuard': { const o = this.guard(n, st, dt, path); result = o.r; note = o.note; break; }
+        case 'Wait': {
+          if (!st.active) st.timer = 0;
+          if (n.duration <= 0) { st.timer = 0; result = 'Success'; break; }
+          st.timer += dt;
+          if (st.timer >= n.duration - 1e-6) { st.timer = 0; result = 'Success'; } else result = 'Running';
+          break;
+        }
+        case 'SetBlackboard': result = !n.key ? 'Failure' : (this.bb.setFromString(n.key, n.valueType, n.value) ? 'Success' : 'Failure'); break;
+        case 'CheckBlackboard': result = this.bb.compare(n.key, n.compare, n.value) ? 'Success' : 'Failure'; break;
+        case 'Log': this.log(n.argument); result = 'Success'; break;
+        case 'CustomAction': { const o = this.action(n, st, dt); result = o.r; note = o.note; break; }
+        case 'SubTree': { const o = this.subtree(n, st, dt); result = o.r; note = o.note; break; }
+        default: result = 'Failure';
+      }
+      st.last = result; st.active = result === 'Running';
+      this.push(this.scoped(id), n.kind, result, note);
+      return result;
+    } finally { path.delete(id); }
+  }
+  sequence(n, st, dt, path) {
+    const c = this.count(n); if (!c) return 'Success';
+    if (!st.active) st.index = 0;
+    while (st.index < c) {
+      const r = this.tickNode(this.child(n, st.index), dt, path);
+      if (r === 'Running') return 'Running';
+      if (r === 'Failure') { st.index = 0; return 'Failure'; }
+      st.index++;
+    }
+    st.index = 0; return 'Success';
+  }
+  selector(n, st, dt, path) {
+    const c = this.count(n); if (!c) return 'Failure';
+    if (!st.active) st.index = 0;
+    while (st.index < c) {
+      const r = this.tickNode(this.child(n, st.index), dt, path);
+      if (r === 'Running') return 'Running';
+      if (r === 'Success') { st.index = 0; return 'Success'; }
+      st.index++;
+    }
+    st.index = 0; return 'Failure';
+  }
+  parallel(n, st, dt, path) {
+    const c = this.count(n); if (!c) return 'Success';
+    if (!st.active || !st.childDone || st.childDone.length !== c) st.childDone = new Array(c).fill('Idle');
+    for (let i = 0; i < c; i++) {
+      if (st.childDone[i] === 'Success' || st.childDone[i] === 'Failure') continue;
+      st.childDone[i] = this.tickNode(this.child(n, i), dt, path);
+    }
+    let s = 0, f = 0, run = 0;
+    for (let i = 0; i < c; i++) { if (st.childDone[i] === 'Success') s++; else if (st.childDone[i] === 'Failure') f++; else run++; }
+    const failNow = n.parallelFailure === 'RequireOne' ? f > 0 : f === c;
+    const succNow = n.parallelSuccess === 'RequireOne' ? s > 0 : s === c;
+    let result;
+    if (failNow) result = 'Failure';
+    else if (succNow) result = 'Success';
+    else if (run === 0) result = f > 0 ? 'Failure' : 'Success';
+    else result = 'Running';
+    if (result !== 'Running') {
+      for (let i = 0; i < c; i++) if (st.childDone[i] === 'Running' || st.childDone[i] === 'Idle') this.abortNode(this.child(n, i), path);
+      st.childDone = null;
+    }
+    return result;
+  }
+  random(n, st, dt, path) {
+    const c = this.count(n); if (!c) return 'Failure';
+    if (!st.active || !st.order || st.order.length !== c) {
+      if (st.rng === 0) st.rng = initRng(n.seed, this.root.seed, this.scoped(n.id));
+      st.order = []; for (let i = 0; i < c; i++) st.order.push(i);
+      for (let i = c - 1; i > 0; i--) { const j = nextRandom(st) % (i + 1); const t = st.order[i]; st.order[i] = st.order[j]; st.order[j] = t; }
+      st.index = 0;
+    }
+    while (st.index < c) {
+      const r = this.tickNode(this.child(n, st.order[st.index]), dt, path);
+      if (r === 'Running') return 'Running';
+      if (r === 'Success') { st.index = 0; st.order = null; return 'Success'; }
+      st.index++;
+    }
+    st.index = 0; st.order = null; return 'Failure';
+  }
+  scoreChild(n, childId) {
+    const u = (n.considerations || []).find(c => c.childId === childId);
+    if (!u) return 0;
+    let score;
+    if (u.curve === 'Constant' || !u.key) score = u.constant;
+    else {
+      const raw = this.bb.number(u.key);
+      if (raw === null) return 0;
+      const range = u.inputMax - u.inputMin;
+      let t = Math.abs(range) < 1e-9 ? (raw >= u.inputMax ? 1 : 0) : (raw - u.inputMin) / range;
+      t = Math.max(0, Math.min(1, t));
+      switch (u.curve) {
+        case 'Linear': score = t; break;
+        case 'InverseLinear': score = 1 - t; break;
+        case 'Quadratic': score = t * t; break;
+        case 'InverseQuadratic': score = 1 - t * t; break;
+        default: score = u.constant;
+      }
+    }
+    return score * u.weight;
+  }
+  utility(n, st, dt, path) {
+    const c = this.count(n); if (!c) return 'Failure';
+    const scores = [], order = [];
+    for (let i = 0; i < c; i++) { scores.push(this.scoreChild(n, this.child(n, i))); order.push(i); }
+    for (let i = 1; i < c; i++) {
+      const cur = order[i]; let j = i - 1;
+      while (j >= 0 && scores[order[j]] < scores[cur] - 1e-6) { order[j + 1] = order[j]; j--; }
+      order[j + 1] = cur;
+    }
+    let previous = st.active ? st.runningChild : null;
+    const top = this.child(n, order[0]);
+    if (previous !== null && previous !== top) { this.abortNode(previous, path); previous = null; }
+    for (let k = 0; k < c; k++) {
+      const chosen = this.child(n, order[k]);
+      const r = this.tickNode(chosen, dt, path);
+      if (r === 'Running') { st.runningChild = chosen; return 'Running'; }
+      if (r === 'Success') { st.runningChild = null; return 'Success'; }
+    }
+    st.runningChild = null; return 'Failure';
+  }
+  repeater(n, st, dt, path) {
+    if (!this.count(n)) return 'Failure';
+    if (!st.active) st.counter = 0;
+    const child = this.child(n, 0); let guard = 0;
+    while (true) {
+      const r = this.tickNode(child, dt, path);
+      if (r === 'Running') return 'Running';
+      st.counter++;
+      if (!n.forever && st.counter >= Math.max(0, n.count)) { st.counter = 0; return 'Success'; }
+      this.resetNode(child);
+      if (++guard >= 1024) return 'Running';
+      if (n.forever && guard >= 64) return 'Running';
+    }
+  }
+  retry(n, st, dt, path) {
+    if (!this.count(n)) return 'Failure';
+    if (!st.active) st.counter = 0;
+    const child = this.child(n, 0); let guard = 0;
+    while (true) {
+      const r = this.tickNode(child, dt, path);
+      if (r === 'Running') return 'Running';
+      if (r === 'Success') { st.counter = 0; return 'Success'; }
+      st.counter++;
+      if (!(n.count <= 0) && st.counter >= n.count) { st.counter = 0; return 'Failure'; }
+      this.resetNode(child);
+      if (++guard >= 1024) return 'Running';
+    }
+  }
+  cooldown(n, st, dt, path) {
+    if (st.cooldown > 0 && this.time < st.cooldown - 1e-6) return { r: 'Failure', note: 'cooling ' + fmtNum(Math.round((st.cooldown - this.time) * 1000) / 1000) + 's' };
+    st.cooldown = 0;
+    if (!this.count(n)) return { r: 'Failure', note: '' };
+    const r = this.tickNode(this.child(n, 0), dt, path);
+    if (r !== 'Running' && n.duration > 0) st.cooldown = this.time + n.duration;
+    return { r, note: '' };
+  }
+  timeout(n, st, dt, path) {
+    if (!this.count(n)) return { r: 'Failure', note: '' };
+    if (!st.active) st.timer = 0;
+    const child = this.child(n, 0);
+    const r = this.tickNode(child, dt, path);
+    if (r !== 'Running') { st.timer = 0; return { r, note: '' }; }
+    st.timer += dt;
+    if (st.timer >= n.duration - 1e-6) { this.abortNode(child, path); st.timer = 0; return { r: 'Failure', note: 'timed out' }; }
+    return { r: 'Running', note: '' };
+  }
+  guard(n, st, dt, path) {
+    const ok = this.bb.compare(n.key, n.compare, n.value);
+    if (!ok) {
+      let note = 'guard failed';
+      if (st.active && this.count(n) > 0 && n.abortOnChange) { this.abortNode(this.child(n, 0), path); note = 'aborted: ' + n.key + ' changed'; }
+      return { r: 'Failure', note };
+    }
+    if (!this.count(n)) return { r: 'Failure', note: '' };
+    return { r: this.tickNode(this.child(n, 0), dt, path), note: '' };
+  }
+  action(n, st, dt) {
+    const h = this.registry[n.action];
+    if (!h) { this.log("TwigMind: unknown action '" + n.action + "' on node '" + n.id + "'"); return { r: 'Failure', note: "unknown action '" + n.action + "'" }; }
+    if (!st.active) st.actionTime = 0;
+    let r;
+    try { r = h({ blackboard: this.bb, deltaTime: dt, nodeId: n.id, argument: n.argument || '', tickCount: this.root.tickCount, runningTime: st.actionTime, runner: this.root }); }
+    catch (e) { this.log("TwigMind: action '" + n.action + "' threw: " + e.message); r = 'Failure'; }
+    if (r === 'Idle' || !r) r = 'Success';
+    if (r === 'Running') st.actionTime += dt; else st.actionTime = 0;
+    return { r, note: '' };
+  }
+  subtree(n, st, dt) {
+    const sub = this.def.subTrees.find(s => s.id === n.subTreeId);
+    if (!sub) return { r: 'Failure', note: "missing subtree '" + n.subTreeId + "'" };
+    if (this.root.subStack.indexOf(sub.id) >= 0 || this.depth + 1 > this.maxDepth) return { r: 'Failure', note: "subtree cycle '" + sub.id + "'" };
+    if (!st.sub) {
+      const sr = new Runner(this.def, this.bb, this.registry, this.root.seed);
+      sr.root = this.root; sr.depth = this.depth + 1; sr.graph = buildGraph(sub.nodes, sub.rootId, sub.id); sr.states = new Map(); sr.trace = null;
+      st.sub = sr;
+    }
+    this.root.subStack.push(sub.id);
+    let r;
+    try { r = st.sub.tickGraphRoot(dt, new Set()); } finally { this.root.subStack.pop(); }
+    return { r, note: '' };
+  }
+  resetNode(id) {
+    const n = id == null ? null : this.graph.nodes.get(id); if (!n) return;
+    const s = this.states.get(this.scoped(id));
+    if (s) { s.active = false; s.index = 0; s.counter = 0; s.timer = 0; s.childDone = null; s.order = null; s.runningChild = null; s.actionTime = 0; s.last = 'Idle'; if (s.sub) s.sub.resetStates(); }
+    (n.children || []).forEach(c => this.resetNode(c));
+  }
+  abortNode(id, path) {
+    const n = id == null ? null : this.graph.nodes.get(id); if (!n) return;
+    if (path.has(id)) return;
+    path.add(id);
+    try {
+      const s = this.states.get(this.scoped(id));
+      const wasActive = !!s && s.active;
+      if (wasActive && n.kind === 'SubTree' && s.sub) s.sub.abortNode(s.sub.graph.rootId, new Set());
+      if (s) { s.active = false; s.last = 'Idle'; s.runningChild = null; s.childDone = null; }
+      (n.children || []).forEach(c => this.abortNode(c, path));
+    } finally { path.delete(id); }
+  }
+}
+function buildGraph(nodes, rootId, scope) {
+  const g = { scope: scope || '', rootId: rootId || '', nodes: new Map() };
+  (nodes || []).forEach(n => { if (n && n.id && !g.nodes.has(n.id)) g.nodes.set(n.id, n); });
+  return g;
+}
+function initRng(nodeSeed, runnerSeed, id) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < id.length; i++) { h = (h ^ id.charCodeAt(i)) >>> 0; h = Math.imul(h, 16777619) >>> 0; }
+  h = (h ^ Math.imul(nodeSeed | 0, 2654435761)) >>> 0;
+  h = (h ^ Math.imul(runnerSeed | 0, 40503)) >>> 0;
+  if (h === 0) h = 0x9E3779B9;
+  h = (h ^ (h << 13)) >>> 0; h = (h ^ (h >>> 17)) >>> 0; h = (h ^ (h << 5)) >>> 0;
+  return h === 0 ? 1 : h;
+}
+function nextRandom(st) {
+  let x = st.rng >>> 0;
+  x = (x ^ (x << 13)) >>> 0; x = (x ^ (x >>> 17)) >>> 0; x = (x ^ (x << 5)) >>> 0;
+  st.rng = x; return x;
+}
+
+// =====================================================================
+// Validator — mirrors BehaviorTreeValidator.cs
+// =====================================================================
+function validate(def, knownActions) {
+  const issues = [];
+  const add = (sev, code, nodeId, sub, msg) => issues.push({ severity: sev, code, nodeId: nodeId || '', subTreeId: sub || '', message: msg });
+  const all = allNodes(def);
+  const seen = new Map();
+  all.forEach(n => { const id = n.id || ''; if (!id) { add('Error', 'EmptyId', id, '', 'A node has an empty id.'); return; } seen.set(id, (seen.get(id) || 0) + 1); });
+  const reportedDup = new Set();
+  all.forEach(n => { const id = n.id || ''; const c = seen.get(id); if (id && c > 1 && !reportedDup.has(id)) { reportedDup.add(id); add('Error', 'DuplicateId', id, '', "Node id '" + id + "' is used " + c + ' times.'); } });
+  const knownKeys = new Set();
+  def.blackboard.forEach(p => { if (p.key) knownKeys.add(p.key); });
+  all.forEach(n => { if (n.kind === 'SetBlackboard' && n.key) knownKeys.add(n.key); });
+  const graphs = [{ sub: '', rootId: def.rootId, nodes: def.nodes }];
+  const subIds = new Set();
+  def.subTrees.forEach(st => {
+    if (!st.id) add('Error', 'EmptySubTreeId', '', '', 'A subtree has an empty id.');
+    else if (subIds.has(st.id)) add('Error', 'DuplicateSubTreeId', '', st.id, "Subtree id '" + st.id + "' is duplicated.");
+    else subIds.add(st.id);
+    graphs.push({ sub: st.id || '', rootId: st.rootId, nodes: st.nodes });
+  });
+  graphs.forEach(g => validateGraph(g, add, knownActions, knownKeys, subIds));
+  validateSubTreeCycles(def, add);
+  const errors = issues.filter(i => i.severity === 'Error').length;
+  return { issues, errors, warnings: issues.length - errors };
+}
+function validateGraph(g, add, knownActions, knownKeys, subIds) {
+  const map = new Map();
+  g.nodes.forEach(n => { if (n && n.id && !map.has(n.id)) map.set(n.id, n); });
+  const rootOk = !!g.rootId && map.has(g.rootId);
+  if (!rootOk) { const msg = !g.rootId ? 'Root id is empty.' : "Root id '" + g.rootId + "' does not exist."; add('Error', 'MissingRoot', g.rootId, g.sub, (g.sub ? "Subtree '" + g.sub + "': " : '') + msg); }
+  const parentCount = new Map();
+  g.nodes.forEach(n => {
+    if (!n) return;
+    const cc = n.children.length, cat = category(n.kind);
+    if (cat === 'Decorator' && cc !== 1) add('Error', 'DecoratorChildCount', n.id, g.sub, n.kind + ' must have exactly 1 child but has ' + cc + '.');
+    if (cat === 'Leaf' && cc !== 0) add('Error', 'LeafHasChildren', n.id, g.sub, n.kind + ' is a leaf and cannot have children (' + cc + ' found).');
+    if (cat === 'Composite' && cc === 0) add('Warning', 'CompositeNoChildren', n.id, g.sub, n.kind + ' has no children.');
+    const local = new Set();
+    n.children.forEach((cid, c) => {
+      if (!cid || !map.has(cid)) { add('Error', 'BrokenChildLink', n.id, g.sub, 'Child #' + c + " '" + (cid || '') + "' of '" + n.id + "' does not exist."); return; }
+      if (local.has(cid)) add('Warning', 'DuplicateChildLink', n.id, g.sub, "Child '" + cid + "' is linked twice from '" + n.id + "'.");
+      local.add(cid);
+      parentCount.set(cid, (parentCount.get(cid) || 0) + 1);
+    });
+    if ((parentCount.get(n.id) || 0) > 1) add('Warning', 'MultipleParents', n.id, g.sub, "Node '" + n.id + "' has more than one parent.");
+    if (['Cooldown', 'Timeout', 'Wait'].indexOf(n.kind) >= 0 && n.duration < 0) add('Error', 'NegativeDuration', n.id, g.sub, n.kind + ' has a negative duration (' + fmtNum(n.duration) + ').');
+    if (n.kind === 'Timeout' && n.duration === 0) add('Warning', 'ZeroTimeout', n.id, g.sub, 'Timeout of 0 seconds fails as soon as the child starts running.');
+    if (n.kind === 'Repeater' && !n.forever && n.count < 1) add('Error', 'InvalidCount', n.id, g.sub, 'Repeater count must be at least 1 (or enable forever).');
+    if (n.kind === 'RetryUntilSuccess' && n.count < 0) add('Error', 'InvalidCount', n.id, g.sub, 'RetryUntilSuccess max attempts cannot be negative.');
+    if (n.kind === 'CustomAction') {
+      if (!n.action) add('Error', 'UnknownAction', n.id, g.sub, 'CustomAction has no action name.');
+      else if (knownActions && knownActions.indexOf(n.action) < 0) add('Error', 'UnknownAction', n.id, g.sub, "CustomAction '" + n.action + "' is not registered.");
+    }
+    if (['CheckBlackboard', 'BlackboardGuard', 'SetBlackboard'].indexOf(n.kind) >= 0) {
+      if (!n.key) add('Error', 'UnknownKey', n.id, g.sub, n.kind + ' has no Blackboard key.');
+      else if (!knownKeys.has(n.key)) add('Warning', 'UnknownKey', n.id, g.sub, n.kind + " references Blackboard key '" + n.key + "' that is not declared in the presets or written by a SetBlackboard node.");
+    }
+    if (n.kind === 'UtilitySelector') {
+      n.considerations.forEach(u => {
+        if (u.childId && n.children.indexOf(u.childId) < 0) add('Error', 'BrokenChildLink', n.id, g.sub, "Utility consideration references '" + u.childId + "' which is not a child of '" + n.id + "'.");
+        if (u.key && !knownKeys.has(u.key)) add('Warning', 'UnknownKey', n.id, g.sub, "Utility consideration references Blackboard key '" + u.key + "' that is not declared.");
+      });
+      n.children.forEach(c => { if (!n.considerations.some(u => u.childId === c)) add('Warning', 'MissingConsideration', n.id, g.sub, "Child '" + c + "' of UtilitySelector '" + n.id + "' has no consideration and scores 0."); });
+    }
+    if (n.kind === 'SubTree' && (!n.subTreeId || !subIds.has(n.subTreeId))) add('Error', 'MissingSubTree', n.id, g.sub, "SubTree node references unknown subtree '" + (n.subTreeId || '') + "'.");
+  });
+  if (rootOk) {
+    const reached = new Set(), stack = [g.rootId];
+    while (stack.length) { const id = stack.pop(); if (reached.has(id)) continue; reached.add(id); map.get(id).children.forEach(cid => { if (cid && map.has(cid) && !reached.has(cid)) stack.push(cid); }); }
+    g.nodes.forEach(n => { if (n && n.id && !reached.has(n.id)) add('Warning', 'OrphanNode', n.id, g.sub, "Node '" + n.id + "' is not reachable from the root."); });
+    const color = new Map(), reported = new Set();
+    const dfs = start => {
+      if (color.get(start) === 2) return;
+      const sn = [start], si = [0]; color.set(start, 1);
+      while (sn.length) {
+        const top = sn.length - 1, id = sn[top], n = map.get(id), ci = si[top];
+        if (ci >= n.children.length) { color.set(id, 2); sn.pop(); si.pop(); continue; }
+        si[top] = ci + 1;
+        const cid = n.children[ci];
+        if (!cid || !map.has(cid)) continue;
+        const cc = color.get(cid) || 0;
+        if (cc === 1) { if (!reported.has(cid)) { reported.add(cid); add('Error', 'Cycle', cid, g.sub, "Cycle detected: '" + id + "' links back to '" + cid + "'."); } }
+        else if (cc === 0) { color.set(cid, 1); sn.push(cid); si.push(0); }
+      }
+    };
+    dfs(g.rootId);
+    for (const id of map.keys()) dfs(id);
+  }
+}
+function validateSubTreeCycles(def, add) {
+  if (!def.subTrees.length) return;
+  const refs = new Map();
+  const collect = nodes => nodes.filter(n => n.kind === 'SubTree' && n.subTreeId).map(n => n.subTreeId);
+  refs.set('', collect(def.nodes));
+  def.subTrees.forEach(st => { if (st.id && !refs.has(st.id)) refs.set(st.id, collect(st.nodes)); });
+  const color = new Map(), reported = new Set();
+  for (const start of refs.keys()) {
+    if (color.get(start) === 2) continue;
+    const sn = [start], si = [0]; color.set(start, 1);
+    while (sn.length) {
+      const top = sn.length - 1, id = sn[top], list = refs.get(id);
+      if (si[top] >= list.length) { color.set(id, 2); sn.pop(); si.pop(); continue; }
+      const next = list[si[top]++];
+      if (!refs.has(next)) continue;
+      const nc = color.get(next) || 0;
+      if (nc === 1) { if (!reported.has(next)) { reported.add(next); add('Error', 'SubTreeCycle', '', next, "Subtree reference cycle: '" + id + "' references '" + next + "' which leads back to it."); } }
+      else if (nc === 0) { color.set(next, 1); sn.push(next); si.push(0); }
+    }
+  }
+}
+
+// =====================================================================
+// Guard sample (exported from the Unity runtime) + arena simulation
+// =====================================================================
+const SAMPLE_JSON = "{\n  \"format\": \"twigmind-tree\",\n  \"version\": 1,\n  \"name\": \"Guard Patrol / Alert / Chase / Attack / Heal-Flee\",\n  \"rootId\": \"root\",\n  \"blackboard\": [\n    {\n      \"key\": \"guardHp\",\n      \"type\": \"float\",\n      \"value\": \"100\"\n    },\n    {\n      \"key\": \"playerVisible\",\n      \"type\": \"bool\",\n      \"value\": \"false\"\n    },\n    {\n      \"key\": \"playerDistance\",\n      \"type\": \"float\",\n      \"value\": \"999\"\n    },\n    {\n      \"key\": \"alertness\",\n      \"type\": \"float\",\n      \"value\": \"0\"\n    },\n    {\n      \"key\": \"hasMedkit\",\n      \"type\": \"bool\",\n      \"value\": \"true\"\n    },\n    {\n      \"key\": \"state\",\n      \"type\": \"string\",\n      \"value\": \"patrol\"\n    }\n  ],\n  \"nodes\": [\n    {\n      \"id\": \"root\",\n      \"kind\": \"UtilitySelector\",\n      \"label\": \"Guard Brain (Utility)\",\n      \"children\": [\n        \"heal\",\n        \"attack\",\n        \"chase\",\n        \"alertSeq\",\n        \"patrolSeq\"\n      ],\n      \"x\": 600,\n      \"y\": 16,\n      \"considerations\": [\n        {\n          \"childId\": \"heal\",\n          \"key\": \"guardHp\",\n          \"curve\": \"InverseLinear\",\n          \"weight\": 2.5,\n          \"inputMin\": 0,\n          \"inputMax\": 60,\n          \"constant\": 0\n        },\n        {\n          \"childId\": \"attack\",\n          \"key\": \"playerDistance\",\n          \"curve\": \"InverseLinear\",\n          \"weight\": 1.3,\n          \"inputMin\": 1.6,\n          \"inputMax\": 12,\n          \"constant\": 0\n        },\n        {\n          \"childId\": \"chase\",\n          \"key\": \"playerDistance\",\n          \"curve\": \"InverseLinear\",\n          \"weight\": 0.9,\n          \"inputMin\": 0,\n          \"inputMax\": 20,\n          \"constant\": 0\n        },\n        {\n          \"childId\": \"alertSeq\",\n          \"key\": \"alertness\",\n          \"curve\": \"Linear\",\n          \"weight\": 0.8,\n          \"inputMin\": 0,\n          \"inputMax\": 1,\n          \"constant\": 0\n        },\n        {\n          \"childId\": \"patrolSeq\",\n          \"key\": \"\",\n          \"curve\": \"Constant\",\n          \"weight\": 1,\n          \"inputMin\": 0,\n          \"inputMax\": 1,\n          \"constant\": 0.3\n        }\n      ]\n    },\n    {\n      \"id\": \"heal\",\n      \"kind\": \"Sequence\",\n      \"label\": \"Heal-Flee\",\n      \"children\": [\n        \"lowHp\",\n        \"flee\",\n        \"healCd\"\n      ],\n      \"x\": 20,\n      \"y\": 170\n    },\n    {\n      \"id\": \"lowHp\",\n      \"kind\": \"CheckBlackboard\",\n      \"label\": \"HP <= 30?\",\n      \"children\": [],\n      \"x\": 0,\n      \"y\": 320,\n      \"key\": \"guardHp\",\n      \"compare\": \"<=\",\n      \"value\": \"30\"\n    },\n    {\n      \"id\": \"flee\",\n      \"kind\": \"CustomAction\",\n      \"label\": \"Flee To Medkit\",\n      \"children\": [],\n      \"x\": 196,\n      \"y\": 320,\n      \"action\": \"FleeToMedkit\",\n      \"argument\": \"\"\n    },\n    {\n      \"id\": \"healCd\",\n      \"kind\": \"Cooldown\",\n      \"label\": \"Heal Cooldown 4s\",\n      \"children\": [\n        \"healAction\"\n      ],\n      \"x\": 196,\n      \"y\": 440,\n      \"duration\": 4\n    },\n    {\n      \"id\": \"healAction\",\n      \"kind\": \"CustomAction\",\n      \"label\": \"Heal\",\n      \"children\": [],\n      \"x\": 196,\n      \"y\": 560,\n      \"action\": \"Heal\",\n      \"argument\": \"\"\n    },\n    {\n      \"id\": \"attack\",\n      \"kind\": \"Sequence\",\n      \"label\": \"Attack\",\n      \"children\": [\n        \"atkVisible\",\n        \"attackCd\"\n      ],\n      \"x\": 430,\n      \"y\": 170\n    },\n    {\n      \"id\": \"atkVisible\",\n      \"kind\": \"CheckBlackboard\",\n      \"label\": \"Player Visible?\",\n      \"children\": [],\n      \"x\": 392,\n      \"y\": 320,\n      \"key\": \"playerVisible\",\n      \"compare\": \"IsTrue\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"inRange\",\n      \"kind\": \"BlackboardGuard\",\n      \"label\": \"Distance <= 1.6\",\n      \"children\": [\n        \"attackAction\"\n      ],\n      \"x\": 588,\n      \"y\": 440,\n      \"key\": \"playerDistance\",\n      \"compare\": \"<=\",\n      \"value\": \"1.6\",\n      \"abortOnChange\": true\n    },\n    {\n      \"id\": \"attackAction\",\n      \"kind\": \"CustomAction\",\n      \"label\": \"Attack\",\n      \"children\": [],\n      \"x\": 588,\n      \"y\": 560,\n      \"action\": \"Attack\",\n      \"argument\": \"\"\n    },\n    {\n      \"id\": \"attackCd\",\n      \"kind\": \"Cooldown\",\n      \"label\": \"Attack Cooldown 0.8s\",\n      \"children\": [\n        \"inRange\"\n      ],\n      \"x\": 588,\n      \"y\": 320,\n      \"duration\": 0.8\n    },\n    {\n      \"id\": \"chase\",\n      \"kind\": \"Sequence\",\n      \"label\": \"Chase\",\n      \"children\": [\n        \"chaseVisible\",\n        \"chaseTimeout\"\n      ],\n      \"x\": 830,\n      \"y\": 170\n    },\n    {\n      \"id\": \"chaseVisible\",\n      \"kind\": \"CheckBlackboard\",\n      \"label\": \"Player Visible?\",\n      \"children\": [],\n      \"x\": 784,\n      \"y\": 320,\n      \"key\": \"playerVisible\",\n      \"compare\": \"IsTrue\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"chaseTimeout\",\n      \"kind\": \"Timeout\",\n      \"label\": \"Give Up After 12s\",\n      \"children\": [\n        \"chaseSub\"\n      ],\n      \"x\": 980,\n      \"y\": 320,\n      \"duration\": 12\n    },\n    {\n      \"id\": \"chaseSub\",\n      \"kind\": \"SubTree\",\n      \"label\": \"Subtree: Pursue\",\n      \"children\": [],\n      \"x\": 980,\n      \"y\": 440,\n      \"subTreeId\": \"pursue\"\n    },\n    {\n      \"id\": \"alertSeq\",\n      \"kind\": \"Sequence\",\n      \"label\": \"Alert\",\n      \"children\": [\n        \"alertCheck\"\n      ],\n      \"x\": 1230,\n      \"y\": 170\n    },\n    {\n      \"id\": \"alertCheck\",\n      \"kind\": \"BlackboardGuard\",\n      \"label\": \"Alertness >= 0.35\",\n      \"children\": [\n        \"investigate\"\n      ],\n      \"x\": 1230,\n      \"y\": 320,\n      \"key\": \"alertness\",\n      \"compare\": \">=\",\n      \"value\": \"0.35\",\n      \"abortOnChange\": true\n    },\n    {\n      \"id\": \"investigate\",\n      \"kind\": \"CustomAction\",\n      \"label\": \"Investigate\",\n      \"children\": [],\n      \"x\": 1230,\n      \"y\": 440,\n      \"action\": \"Investigate\",\n      \"argument\": \"\"\n    },\n    {\n      \"id\": \"patrolSeq\",\n      \"kind\": \"Sequence\",\n      \"label\": \"Patrol\",\n      \"children\": [\n        \"patrolPick\"\n      ],\n      \"x\": 1520,\n      \"y\": 170\n    },\n    {\n      \"id\": \"patrolPick\",\n      \"kind\": \"RandomSelector\",\n      \"label\": \"Random Patrol Style\",\n      \"children\": [\n        \"patrol\",\n        \"patrolWait\"\n      ],\n      \"x\": 1520,\n      \"y\": 320,\n      \"seed\": 7\n    },\n    {\n      \"id\": \"patrol\",\n      \"kind\": \"CustomAction\",\n      \"label\": \"Patrol Waypoints\",\n      \"children\": [],\n      \"x\": 1430,\n      \"y\": 440,\n      \"action\": \"Patrol\",\n      \"argument\": \"\"\n    },\n    {\n      \"id\": \"patrolWait\",\n      \"kind\": \"Wait\",\n      \"label\": \"Look Around 1s\",\n      \"children\": [],\n      \"x\": 1626,\n      \"y\": 440,\n      \"duration\": 1\n    }\n  ],\n  \"subTrees\": [\n    {\n      \"id\": \"pursue\",\n      \"rootId\": \"pRetry\",\n      \"nodes\": [\n        {\n          \"id\": \"pRetry\",\n          \"kind\": \"RetryUntilSuccess\",\n          \"label\": \"Retry Chase x3\",\n          \"children\": [\n            \"pSeq\"\n          ],\n          \"x\": 40,\n          \"y\": 20,\n          \"count\": 3\n        },\n        {\n          \"id\": \"pSeq\",\n          \"kind\": \"Sequence\",\n          \"label\": \"Pursue\",\n          \"children\": [\n            \"pSet\",\n            \"pChase\"\n          ],\n          \"x\": 40,\n          \"y\": 150\n        },\n        {\n          \"id\": \"pSet\",\n          \"kind\": \"SetBlackboard\",\n          \"label\": \"state = chase\",\n          \"children\": [],\n          \"x\": -60,\n          \"y\": 280,\n          \"key\": \"state\",\n          \"valueType\": \"string\",\n          \"value\": \"chase\"\n        },\n        {\n          \"id\": \"pChase\",\n          \"kind\": \"CustomAction\",\n          \"label\": \"Chase Player\",\n          \"children\": [],\n          \"x\": 140,\n          \"y\": 280,\n          \"action\": \"Chase\",\n          \"argument\": \"\"\n        }\n      ]\n    }\n  ]\n}";
+const ACTION_NAMES = ['Patrol', 'Investigate', 'Chase', 'Attack', 'FleeToMedkit', 'Heal'];
+
+const WORLD_W = 20, WORLD_H = 12;
+const arena = {
+  player: { x: 2, y: 10.5 }, target: { x: 2, y: 10.5 }, hasTarget: false, dragging: false,
+  guard: { x: 3, y: 3 }, waypoints: [[3, 3], [10, 2.5], [17, 3.5], [16, 9], [9, 9.5], [3.5, 8.5]], wp: 0,
+  medkit: { x: 18.5, y: 10.5 }, obstacles: [{ x: 6, y: 5, w: 1.2, h: 3.5 }, { x: 12.5, y: 4, w: 1.2, h: 4 }], obstaclesOn: true,
+  alertness: 0, lastSeen: null, attackFlash: 0, event: 'Guard is patrolling.', keys: {}
+};
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function moveToward(p, t, speed, dt) {
+  const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy);
+  if (d < 1e-4) return;
+  const step = Math.min(d, speed * dt);
+  p.x += dx / d * step; p.y += dy / d * step;
+  p.x = Math.max(0.5, Math.min(WORLD_W - 0.5, p.x)); p.y = Math.max(0.5, Math.min(WORLD_H - 0.5, p.y));
+}
+function segHitsRect(a, b, r) {
+  let t0 = 0, t1 = 1;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const p = [-dx, dx, -dy, dy], q = [a.x - r.x, r.x + r.w - a.x, a.y - r.y, r.y + r.h - a.y];
+  for (let i = 0; i < 4; i++) {
+    if (Math.abs(p[i]) < 1e-9) { if (q[i] < 0) return false; }
+    else { const t = q[i] / p[i]; if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } }
+  }
+  return true;
+}
+function visible() {
+  const d = dist(arena.guard, arena.player);
+  if (d > 7) return false;
+  if (arena.obstaclesOn && arena.obstacles.some(o => segHitsRect(arena.guard, arena.player, o))) return false;
+  return true;
+}
+function makeRegistry() {
+  return {
+    Patrol(ctx) {
+      ctx.blackboard.setString('state', 'patrol');
+      const wp = { x: arena.waypoints[arena.wp][0], y: arena.waypoints[arena.wp][1] };
+      moveToward(arena.guard, wp, 2.6, ctx.deltaTime);
+      if (dist(arena.guard, wp) < 0.25) arena.wp = (arena.wp + 1) % arena.waypoints.length;
+      arena.event = 'Patrol: walking waypoint ' + (arena.wp + 1) + '/' + arena.waypoints.length;
+      return 'Running';
+    },
+    Investigate(ctx) {
+      ctx.blackboard.setString('state', 'alert');
+      if (arena.lastSeen) {
+        moveToward(arena.guard, arena.lastSeen, 2.86, ctx.deltaTime);
+        if (dist(arena.guard, arena.lastSeen) < 0.4) { arena.lastSeen = null; arena.alertness = Math.max(0, arena.alertness - 0.3); }
+      }
+      arena.event = 'Alert: investigating the last known position';
+      return 'Running';
+    },
+    Chase(ctx) {
+      ctx.blackboard.setString('state', 'chase');
+      moveToward(arena.guard, arena.player, 3.6, ctx.deltaTime);
+      arena.event = 'Chase: pursuing the player';
+      return 'Running';
+    },
+    Attack(ctx) {
+      ctx.blackboard.setString('state', 'attack');
+      arena.attackFlash = 0.2;
+      const hp = ctx.blackboard.getFloat('guardHp', 100);
+      ctx.blackboard.setFloat('guardHp', Math.max(0, hp - 9));
+      arena.event = 'Attack: guard strikes (and takes counter damage)';
+      return 'Success';
+    },
+    FleeToMedkit(ctx) {
+      ctx.blackboard.setString('state', 'flee');
+      moveToward(arena.guard, arena.medkit, 3.6, ctx.deltaTime);
+      arena.event = 'Low HP: fleeing to the medkit';
+      return dist(arena.guard, arena.medkit) < 0.5 ? 'Success' : 'Running';
+    },
+    Heal(ctx) {
+      if (dist(arena.guard, arena.medkit) > 0.8) return 'Failure';
+      ctx.blackboard.setString('state', 'heal');
+      let hp = ctx.blackboard.getFloat('guardHp', 100);
+      hp = Math.min(100, hp + 40 * ctx.deltaTime);
+      ctx.blackboard.setFloat('guardHp', hp);
+      arena.event = 'Healing at the medkit (' + Math.round(hp) + ' HP)';
+      return hp >= 80 ? 'Success' : 'Running';
+    }
+  };
+}
+
+let def = importTree(SAMPLE_JSON);
+let bb = createBlackboardFromPresets(def);
+let runner = new Runner(def, bb, makeRegistry());
+let playing = true;
+let speed = 1;
+let view = '';
+
+function resetAll(resetArena) {
+  bb = createBlackboardFromPresets(def);
+  runner = new Runner(def, bb, makeRegistry());
+  if (resetArena) {
+    arena.player = { x: 2, y: 10.5 }; arena.target = { x: 2, y: 10.5 }; arena.hasTarget = false;
+    arena.guard = { x: 3, y: 3 }; arena.wp = 0; arena.alertness = 0; arena.lastSeen = null; arena.event = 'Guard is patrolling.';
+  }
+}
+
+function updatePlayer(dt) {
+  let h = 0, v = 0;
+  if (arena.keys.ArrowLeft || arena.keys.a) h -= 1;
+  if (arena.keys.ArrowRight || arena.keys.d) h += 1;
+  if (arena.keys.ArrowUp || arena.keys.w) v += 1;
+  if (arena.keys.ArrowDown || arena.keys.s) v -= 1;
+  if (h || v) {
+    arena.hasTarget = false;
+    const m = Math.hypot(h, v);
+    arena.player.x += h / m * 4.5 * dt; arena.player.y += v / m * 4.5 * dt;
+  } else if (arena.hasTarget) {
+    const dx = arena.target.x - arena.player.x, dy = arena.target.y - arena.player.y, d = Math.hypot(dx, dy);
+    const step = Math.min(d, 4.5 * dt);
+    if (d > 0) { arena.player.x += dx / d * step; arena.player.y += dy / d * step; }
+    if (d < 0.05) arena.hasTarget = false;
+  }
+  arena.player.x = Math.max(0.4, Math.min(WORLD_W - 0.4, arena.player.x));
+  arena.player.y = Math.max(0.4, Math.min(WORLD_H - 0.4, arena.player.y));
+}
+function senses(dt) {
+  const vis = visible();
+  const d = dist(arena.guard, arena.player);
+  if (vis) { arena.alertness = Math.min(1, arena.alertness + dt * 1.5); arena.lastSeen = { x: arena.player.x, y: arena.player.y }; }
+  else arena.alertness = Math.max(0, arena.alertness - dt * 0.12);
+  bb.setBool('playerVisible', vis);
+  bb.setFloat('playerDistance', vis ? d : 999);
+  bb.setFloat('alertness', Math.fround(arena.alertness));
+}
+function simStep(dt) {
+  updatePlayer(dt);
+  senses(dt);
+  runner.tick(dt);
+  if (arena.attackFlash > 0) arena.attackFlash -= dt;
+}
+
+// =====================================================================
+// Rendering
+// =====================================================================
+const arenaCanvas = document.getElementById('arena');
+const actx = arenaCanvas.getContext('2d');
+const graphCanvas = document.getElementById('graph');
+const gctx = graphCanvas.getContext('2d');
+function sx(x) { return x / WORLD_W * arenaCanvas.width; }
+function sy(y) { return (WORLD_H - y) / WORLD_H * arenaCanvas.height; }
+function disc(x, y, r, color) { actx.fillStyle = color; actx.beginPath(); actx.arc(sx(x), sy(y), r / WORLD_W * arenaCanvas.width, 0, Math.PI * 2); actx.fill(); }
+
+function drawArena() {
+  const W = arenaCanvas.width, H = arenaCanvas.height;
+  actx.fillStyle = '#1a2029'; actx.fillRect(0, 0, W, H);
+  actx.strokeStyle = 'rgba(255,255,255,0.05)'; actx.lineWidth = 1;
+  for (let x = 0; x <= WORLD_W; x++) { actx.beginPath(); actx.moveTo(sx(x), 0); actx.lineTo(sx(x), H); actx.stroke(); }
+  for (let y = 0; y <= WORLD_H; y++) { actx.beginPath(); actx.moveTo(0, sy(y)); actx.lineTo(W, sy(y)); actx.stroke(); }
+  if (arena.obstaclesOn) arena.obstacles.forEach(o => { actx.fillStyle = '#5a544d'; actx.fillRect(sx(o.x), sy(o.y + o.h), sx(o.w), sx(o.h)); });
+  arena.waypoints.forEach(w => disc(w[0], w[1], 0.15, 'rgba(255,255,255,0.25)'));
+  disc(arena.medkit.x, arena.medkit.y, 0.45, '#e6f2e6');
+  actx.fillStyle = '#d93333';
+  actx.fillRect(sx(arena.medkit.x - 0.25), sy(arena.medkit.y + 0.07), sx(0.5), sx(0.14));
+  actx.fillRect(sx(arena.medkit.x - 0.07), sy(arena.medkit.y + 0.25), sx(0.14), sx(0.5));
+  const vis = bb.getBool('playerVisible');
+  disc(arena.guard.x, arena.guard.y, 7, vis ? 'rgba(255,100,80,0.08)' : 'rgba(255,230,100,0.07)');
+  if (vis) { actx.strokeStyle = 'rgba(255,120,100,0.45)'; actx.setLineDash([6, 5]); actx.beginPath(); actx.moveTo(sx(arena.guard.x), sy(arena.guard.y)); actx.lineTo(sx(arena.player.x), sy(arena.player.y)); actx.stroke(); actx.setLineDash([]); }
+  disc(arena.guard.x, arena.guard.y, 0.5, '#e65940');
+  disc(arena.player.x, arena.player.y, 0.42, '#4da6ff');
+  if (arena.attackFlash > 0) disc((arena.guard.x + arena.player.x) / 2, (arena.guard.y + arena.player.y) / 2, 0.3, 'rgba(255,217,77,0.9)');
+  // HP bar above guard
+  const hp = bb.getFloat('guardHp', 100);
+  actx.fillStyle = 'rgba(0,0,0,0.5)'; actx.fillRect(sx(arena.guard.x) - 24, sy(arena.guard.y) - 34, 48, 6);
+  actx.fillStyle = hp <= 30 ? '#f2524d' : '#59cc66'; actx.fillRect(sx(arena.guard.x) - 24, sy(arena.guard.y) - 34, 48 * Math.max(0, Math.min(1, hp / 100)), 6);
+  actx.font = '13px sans-serif'; actx.fillStyle = '#e6e9ef';
+  const state = bb.getString('state', 'patrol');
+  actx.fillText('State: ' + state.toUpperCase(), 12, 22);
+  actx.fillStyle = '#9aa4b5'; actx.fillText(arena.event, 12, 40);
+  actx.fillStyle = '#cfd6e2'; actx.fillText('Guard', sx(arena.guard.x) - 16, sy(arena.guard.y) + 34);
+  actx.fillText('Player', sx(arena.player.x) - 17, sy(arena.player.y) + 32);
+}
+
+const NODE_W = 170, NODE_H = 58;
+function currentGraph() {
+  if (view) { const st = def.subTrees.find(s => s.id === view); if (st) return { nodes: st.nodes, rootId: st.rootId, scope: st.id }; }
+  return { nodes: def.nodes, rootId: def.rootId, scope: '' };
+}
+function statusColor(s) { return s === 'Running' ? '#ffb833' : s === 'Success' ? '#4cd964' : s === 'Failure' ? '#f2524d' : '#4b5261'; }
+function catColor(k) { const c = category(k); return c === 'Composite' ? '#3369b8' : c === 'Decorator' ? '#8c5cb8' : '#389466'; }
+function nodeDetail(n) {
+  switch (n.kind) {
+    case 'Wait': case 'Timeout': return (+n.duration).toFixed(2).replace(/\.?0+$/, '') + 's';
+    case 'Cooldown': { const left = view ? 0 : runner.cooldownRemaining(n.id); return (+n.duration).toFixed(2).replace(/\.?0+$/, '') + 's' + (left > 0 ? ' (' + left.toFixed(1) + 's left)' : ''); }
+    case 'Repeater': return n.forever ? 'forever' : 'x' + n.count;
+    case 'RetryUntilSuccess': return n.count <= 0 ? 'unlimited' : 'max ' + n.count;
+    case 'CustomAction': return n.action;
+    case 'SubTree': return '→ ' + n.subTreeId;
+    case 'CheckBlackboard': case 'BlackboardGuard': return n.key + ' ' + (['IsTrue', 'IsFalse', 'Exists', 'NotExists'].indexOf(n.compare) >= 0 ? n.compare : n.compare + ' ' + n.value) + (n.kind === 'BlackboardGuard' && n.abortOnChange ? ' (abort)' : '');
+    case 'SetBlackboard': return n.key + ' = ' + n.value;
+    default: return '';
+  }
+}
+function drawGraph() {
+  const g = currentGraph();
+  let W = graphCanvas.width, H = graphCanvas.height;
+  gctx.fillStyle = '#11151c'; gctx.fillRect(0, 0, W, H);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  g.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x + NODE_W); maxY = Math.max(maxY, n.y + NODE_H); });
+  if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 1; maxY = 1; }
+  // Keep labels readable: never shrink below 0.8; scroll instead.
+  const wrapW0 = (graphCanvas.parentElement && graphCanvas.parentElement.clientWidth) || 760;
+  const scale = window.__tmFit ? Math.max(0.3, Math.min((wrapW0 - 30) / Math.max(1, maxX - minX), 1)) : Math.max(0.8, Math.min((W - 30) / Math.max(1, maxX - minX), 1));
+  const needW = Math.ceil((maxX - minX) * scale + 30), needH = Math.ceil((maxY - minY) * scale + 30);
+  const wrapW = (graphCanvas.parentElement && graphCanvas.parentElement.clientWidth) || 760;
+  const targetW = Math.max(wrapW, needW), targetH = Math.max(420, needH);
+  if (graphCanvas.width !== targetW || graphCanvas.height !== targetH) { graphCanvas.width = targetW; graphCanvas.height = targetH; }
+  W = graphCanvas.width; H = graphCanvas.height;
+  const ox = 15 - minX * scale + Math.max(0, (W - 30 - (maxX - minX) * scale) / 2), oy = 15 - minY * scale;
+  const rect = n => ({ x: ox + n.x * scale, y: oy + n.y * scale, w: NODE_W * scale, h: NODE_H * scale });
+  const find = id => g.nodes.find(n => n.id === id);
+  const statusOf = n => runner.statusOf(n.id, g.scope);
+  // links
+  g.nodes.forEach(n => n.children.forEach((cid, idx) => {
+    const c = find(cid); if (!c) return;
+    const a = rect(n), b = rect(c);
+    const x1 = a.x + a.w / 2, y1 = a.y + a.h, x2 = b.x + b.w / 2, y2 = b.y;
+    const dy = Math.max(24 * scale, Math.abs(y2 - y1) * 0.5);
+    const cs = statusOf(c);
+    gctx.strokeStyle = cs === 'Idle' ? 'rgba(190,198,215,0.55)' : statusColor(cs);
+    gctx.lineWidth = 2.2;
+    gctx.beginPath(); gctx.moveTo(x1, y1); gctx.bezierCurveTo(x1, y1 + dy, x2, y2 - dy, x2, y2); gctx.stroke();
+    if (n.children.length > 1 && scale > 0.5) {
+      gctx.fillStyle = 'rgba(0,0,0,0.6)'; gctx.fillRect(x2 - 8, y2 - 17, 16, 13);
+      gctx.fillStyle = '#fff'; gctx.font = '10px sans-serif'; gctx.textAlign = 'center'; gctx.fillText(String(idx + 1), x2, y2 - 7); gctx.textAlign = 'left';
+    }
+  }));
+  g.nodes.forEach(n => {
+    const r = rect(n);
+    const st = statusOf(n);
+    gctx.fillStyle = 'rgba(0,0,0,0.35)'; gctx.fillRect(r.x + 3, r.y + 3, r.w, r.h);
+    gctx.fillStyle = catColor(n.kind); gctx.globalAlpha = st === 'Idle' ? 0.55 : 1; gctx.fillRect(r.x, r.y, r.w, r.h); gctx.globalAlpha = 1;
+    gctx.fillStyle = 'rgba(0,0,0,0.25)'; gctx.fillRect(r.x, r.y, r.w, 16 * scale);
+    if (st !== 'Idle') { gctx.strokeStyle = statusColor(st); gctx.lineWidth = 3.5; gctx.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3); }
+    if (scale > 0.35) {
+      gctx.fillStyle = 'rgba(255,255,255,0.82)'; gctx.font = Math.max(7, 9 * scale) + 'px sans-serif';
+      gctx.fillText(n.kind + (n.id === g.rootId ? '  ★ ROOT' : '') + '  · ' + st, r.x + 5 * scale, r.y + 12 * scale);
+      gctx.fillStyle = '#fff'; gctx.font = 'bold ' + Math.max(8, 12 * scale) + 'px sans-serif';
+      gctx.fillText(n.label || n.id, r.x + 6 * scale, r.y + 32 * scale, r.w - 10 * scale);
+      gctx.fillStyle = 'rgba(255,255,255,0.7)'; gctx.font = Math.max(7, 9 * scale) + 'px sans-serif';
+      const d = nodeDetail(n);
+      gctx.fillText('#' + n.id + (d ? '  ' + d : ''), r.x + 6 * scale, r.y + 49 * scale, r.w - 10 * scale);
+    }
+  });
+}
+
+// =====================================================================
+// UI wiring
+// =====================================================================
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function refreshViewSelect() {
+  const sel = $('viewSelect');
+  const prev = view;
+  sel.innerHTML = '<option value="">Main Tree</option>' + def.subTrees.map(s => '<option value="' + esc(s.id) + '">Subtree: ' + esc(s.id) + '</option>').join('');
+  view = def.subTrees.some(s => s.id === prev) ? prev : '';
+  sel.value = view;
+}
+function renderScores() {
+  const root = def.nodes.find(n => n.id === def.rootId);
+  const box = $('scores');
+  if (!root || root.kind !== 'UtilitySelector') { box.innerHTML = '<p class="small muted">The root node is not a UtilitySelector.</p>'; return; }
+  box.innerHTML = root.children.map(c => {
+    const s = runner.scoreChild(root, c);
+    const st = runner.statusOf(c, '');
+    return '<div class="score"><span>' + esc(c) + ' <span class="pill s-' + st + '">' + st + '</span></span><div class="bar"><i style="width:' + Math.max(0, Math.min(100, s / 2.5 * 100)) + '%"></i></div><span>' + s.toFixed(2) + '</span></div>';
+  }).join('');
+}
+function renderTrace() {
+  const t = runner.getTrace();
+  const lines = t.slice(-40).map(e => '#' + e.tick + ' ' + e.nodeId + ' [' + e.kind + '] → ' + e.status + (e.note ? ' ' + e.note : ''));
+  $('trace').textContent = lines.join('\n');
+  $('trace').scrollTop = $('trace').scrollHeight;
+  $('tickInfo').textContent = 'Ticks: ' + runner.tickCount + ' · Time: ' + runner.time.toFixed(2) + 's · Root: ' + runner.lastStatus;
+}
+function renderBlackboard() {
+  const rows = bb.order.map(k => {
+    const t = bb.typeOf(k);
+    const v = bb.valueString(k);
+    let input;
+    if (t === 'bool') input = '<input type="checkbox" data-key="' + esc(k) + '" data-type="bool"' + (bb.getBool(k) ? ' checked' : '') + '>';
+    else input = '<input type="text" data-key="' + esc(k) + '" data-type="' + t + '" value="' + esc(v) + '" style="width:120px">';
+    return '<tr><td>' + esc(k) + '</td><td class="muted">' + t + '</td><td>' + esc(v) + '</td><td>' + input + '</td></tr>';
+  });
+  const active = document.activeElement;
+  if (active && active.closest && active.closest('#bbTable') && active.tagName === 'INPUT' && active.type === 'text') return;
+  $('bbTable').innerHTML = '<tr><th>Key</th><th>Type</th><th>Value</th><th>Edit</th></tr>' + rows.join('');
+}
+$('bbTable').addEventListener('change', e => {
+  const el = e.target; const k = el.dataset.key, t = el.dataset.type;
+  if (!k) return;
+  if (t === 'bool') bb.setBool(k, el.checked);
+  else bb.setFromString(k, t, el.value);
+});
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'json') $('treeJson').value = exportTree(def);
+  if (b.dataset.tab === 'validator') runValidator();
+}));
+$('viewSelect').addEventListener('change', e => { view = e.target.value; });
+$('btnPlay').addEventListener('click', () => { playing = !playing; $('btnPlay').textContent = playing ? 'Pause' : 'Play'; });
+$('btnStep').addEventListener('click', () => { playing = false; $('btnPlay').textContent = 'Play'; simStep(1 / 30); renderAll(); });
+$('btnReset').addEventListener('click', () => { resetAll(true); renderAll(); });
+$('btnDamage').addEventListener('click', () => { bb.setFloat('guardHp', Math.max(0, bb.getFloat('guardHp', 100) - 25)); });
+$('btnHealFull').addEventListener('click', () => { bb.setFloat('guardHp', 100); });
+$('chkObstacles').addEventListener('change', e => { arena.obstaclesOn = e.target.checked; });
+$('speed').addEventListener('input', e => { speed = parseFloat(e.target.value) || 1; });
+
+function runValidator() {
+  const rep = validate(def, ACTION_NAMES);
+  $('valSummary').textContent = rep.issues.length === 0 ? 'No issues found. The tree is structurally valid.' : rep.errors + ' error(s), ' + rep.warnings + ' warning(s)';
+  $('valTable').innerHTML = '<tr><th>Severity</th><th>Code</th><th>Node</th><th>Message</th></tr>' + rep.issues.map(i => '<tr><td class="issue-' + i.severity + '">' + i.severity + '</td><td>' + esc(i.code) + '</td><td>' + esc((i.subTreeId ? i.subTreeId + '/' : '') + i.nodeId) + '</td><td>' + esc(i.message) + '</td></tr>').join('');
+  return rep;
+}
+$('btnValidate').addEventListener('click', runValidator);
+$('btnExport').addEventListener('click', () => { $('treeJson').value = exportTree(def); $('jsonMsg').textContent = 'Exported ' + allNodes(def).length + ' nodes.'; });
+$('btnImport').addEventListener('click', () => {
+  try {
+    const d = importTree($('treeJson').value);
+    def = d; view = ''; resetAll(false); refreshViewSelect();
+    const rep = validate(def, ACTION_NAMES);
+    $('jsonMsg').textContent = 'Imported "' + def.name + '" (' + allNodes(def).length + ' nodes). Validator: ' + rep.errors + ' error(s), ' + rep.warnings + ' warning(s).';
+  } catch (e) { $('jsonMsg').textContent = 'Import failed: ' + e.message; }
+});
+$('btnSample').addEventListener('click', () => { def = importTree(SAMPLE_JSON); view = ''; resetAll(true); refreshViewSelect(); $('treeJson').value = exportTree(def); $('jsonMsg').textContent = 'Guard sample reloaded.'; });
+$('btnBbExport').addEventListener('click', () => { $('bbJson').value = bb.exportJson(); $('bbMsg').textContent = 'Snapshot exported (sorted keys, Unity-compatible).'; });
+$('btnBbImport').addEventListener('click', () => { try { bb.importJson($('bbJson').value); $('bbMsg').textContent = 'Snapshot imported.'; } catch (e) { $('bbMsg').textContent = e.message; } });
+
+// Arena pointer interaction
+function pointerWorld(e) {
+  const r = arenaCanvas.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width * arenaCanvas.width, py = (e.clientY - r.top) / r.height * arenaCanvas.height;
+  return { x: px / arenaCanvas.width * WORLD_W, y: WORLD_H - py / arenaCanvas.height * WORLD_H };
+}
+arenaCanvas.addEventListener('pointerdown', e => {
+  const w = pointerWorld(e);
+  if (dist(w, arena.player) < 1.0) arena.dragging = true;
+  arena.target = w; arena.hasTarget = true;
+  arenaCanvas.setPointerCapture && arenaCanvas.setPointerCapture(e.pointerId);
+});
+arenaCanvas.addEventListener('pointermove', e => { if (arena.dragging) { arena.target = pointerWorld(e); arena.hasTarget = true; arena.player = { x: arena.target.x, y: arena.target.y }; } });
+window.addEventListener('pointerup', () => { arena.dragging = false; });
+window.addEventListener('keydown', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(k) >= 0) e.preventDefault(); arena.keys[k] = true; });
+window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; arena.keys[k] = false; });
+
+function renderAll() { drawArena(); drawGraph(); renderScores(); renderTrace(); renderBlackboard(); }
+
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) {
+    acc += dt * speed;
+    const step = 1 / 60;
+    let guard = 0;
+    while (acc >= step && guard++ < 8) { simStep(step); acc -= step; }
+  }
+  renderAll();
+  requestAnimationFrame(frame);
+}
+refreshViewSelect();
+$('treeJson').value = exportTree(def);
+requestAnimationFrame(frame);
+
+// Exposed for automated headless verification.
+window.TwigMindPlayground = {
+  get def() { return def; }, get bb() { return bb; }, get runner() { return runner; }, arena,
+  simStep, resetAll, exportTree, importTree, validate, parseJson, renderAll,
+  setPlaying(v) { playing = !!v; $('btnPlay').textContent = playing ? 'Pause' : 'Play'; },
+  loadTree(json) { def = importTree(json); view = ''; resetAll(false); refreshViewSelect(); },
+  sampleJson: SAMPLE_JSON,
+  state() { return bb.getString('state', 'patrol'); },
+  status(id, scope) { return runner.statusOf(id, scope || ''); }
+};
+})();
+</script>
+</body>
+</html>
